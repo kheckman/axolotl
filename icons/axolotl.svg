@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Axolotl Adventure app icon (master). Face kept inside the central 66%
+       so the same art works as a maskable icon on Android launchers. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#11486b"/>
+      <stop offset="0.55" stop-color="#0d3a5c"/>
+      <stop offset="1" stop-color="#041a2c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#3fd8ff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#3fd8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+
+  <!-- bubbles -->
+  <circle cx="118" cy="120" r="14" fill="#9fe8ff" opacity="0.35"/>
+  <circle cx="96" cy="168" r="8" fill="#9fe8ff" opacity="0.28"/>
+  <circle cx="404" cy="104" r="10" fill="#9fe8ff" opacity="0.3"/>
+  <circle cx="424" cy="150" r="6" fill="#9fe8ff" opacity="0.24"/>
+
+  <!-- gill fronds (Lazer Lemon), three per side -->
+  <g stroke="#FEFE22" stroke-linecap="round" fill="none">
+    <path d="M150 208 Q104 186 84 148" stroke-width="34"/>
+    <path d="M140 250 Q88 244 60 214" stroke-width="34"/>
+    <path d="M146 292 Q98 296 68 322" stroke-width="34"/>
+    <path d="M362 208 Q408 186 428 148" stroke-width="34"/>
+    <path d="M372 250 Q424 244 452 214" stroke-width="34"/>
+    <path d="M366 292 Q414 296 444 322" stroke-width="34"/>
+  </g>
+  <!-- frond tips -->
+  <g fill="#FEFE22">
+    <circle cx="84" cy="148" r="22"/><circle cx="60" cy="214" r="22"/><circle cx="68" cy="322" r="22"/>
+    <circle cx="428" cy="148" r="22"/><circle cx="452" cy="214" r="22"/><circle cx="444" cy="322" r="22"/>
+  </g>
+
+  <!-- head (Shocking Pink) -->
+  <ellipse cx="256" cy="272" rx="128" ry="118" fill="#FB7EFD"/>
+  <ellipse cx="256" cy="238" rx="122" ry="96" fill="#FC96FD"/>
+
+  <!-- cheeks -->
+  <ellipse cx="176" cy="308" rx="26" ry="18" fill="#F55BE0" opacity="0.65"/>
+  <ellipse cx="336" cy="308" rx="26" ry="18" fill="#F55BE0" opacity="0.65"/>
+
+  <!-- eyes -->
+  <circle cx="200" cy="256" r="30" fill="#12172b"/>
+  <circle cx="312" cy="256" r="30" fill="#12172b"/>
+  <circle cx="210" cy="246" r="10" fill="#ffffff"/>
+  <circle cx="322" cy="246" r="10" fill="#ffffff"/>
+  <circle cx="193" cy="266" r="5" fill="#ffffff" opacity="0.7"/>
+  <circle cx="305" cy="266" r="5" fill="#ffffff" opacity="0.7"/>
+
+  <!-- smile -->
+  <path d="M214 322 Q256 352 298 322" stroke="#8e2f86" stroke-width="14" stroke-linecap="round" fill="none"/>
+</svg>

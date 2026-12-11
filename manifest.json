@@ -1,0 +1,16 @@
+{
+  "name": "Axolotl Adventure",
+  "short_name": "Axolotl",
+  "description": "A first-person underwater quest: customize your axolotl, rescue a pack of friends, craft gear, and face the biggest shark in the reef.",
+  "id": ".",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020a14",
+  "theme_color": "#0d3a5c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

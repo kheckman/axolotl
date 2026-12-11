@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Axolotl Adventure — Underwater Survival</title>
+  <meta name="description" content="A first-person underwater quest for kids: customize your axolotl, rescue a pack of friends, craft gear, and face the biggest shark in the reef.">
+  <meta name="theme-color" content="#0d3a5c">
+  <link rel="icon" type="image/svg+xml" href="icons/axolotl.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-title" content="Axolotl">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #020a14; overscroll-behavior: none; }
+    #game canvas { display: block; touch-action: none; }
+    #axo-update {
+      position: fixed; top: 0; left: 50%; transform: translateX(-50%);
+      z-index: 2147483647; display: none;
+      font: 600 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #12314d; color: #d8f3ff; border: 1px solid #3b7ea8;
+      border-top: none; border-radius: 0 0 10px 10px;
+      padding: 9px 12px; box-shadow: 0 4px 18px rgba(0,0,0,.5);
+      align-items: center; gap: 10px;
+    }
+    #axo-update.show { display: flex; }
+    #axo-update button {
+      font: inherit; cursor: pointer; border-radius: 6px; padding: 5px 10px;
+      border: none; background: #4fc3f7; color: #06263b;
+    }
+    #axo-update .axo-x { background: transparent; color: #8fc4e0; padding: 5px 7px; }
+    /* Loading overlay: shown until main.js boots (removed there). Without it,
+       the page is a bare black screen while three.js + modules download. */
+    #axo-loading {
+      position: fixed; inset: 0; z-index: 50; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 30%, #0d3a5c, #020a14);
+      font: 700 20px/1.4 "Segoe UI", Arial, sans-serif; color: #9fe8ff;
+      letter-spacing: 3px; text-align: center;
+    }
+    #axo-loading .bubbles { display: flex; gap: 10px; margin-top: 18px; }
+    #axo-loading .bubbles span {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #3fd8ff; opacity: .35; animation: axoBub 1.2s infinite;
+    }
+    #axo-loading .bubbles span:nth-child(2) { animation-delay: .2s; }
+    #axo-loading .bubbles span:nth-child(3) { animation-delay: .4s; }
+    @keyframes axoBub { 0%,100% { transform: translateY(0); opacity:.35 } 50% { transform: translateY(-12px); opacity:1 } }
+    #axo-loading .slow { margin-top: 22px; font-size: 12px; font-weight: 400; letter-spacing: 1px; color: #7fa8bd; display: none; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="axo-loading">
+    <div>DIVING IN&hellip;</div>
+    <div class="bubbles"><span></span><span></span><span></span></div>
+    <div class="slow">Still loading&hellip; if this never finishes, check your internet connection<br>(the game engine loads from cdnjs.cloudflare.com).</div>
+  </div>
+  <script>
+    // If boot hasn't removed the overlay after 15s, something is stuck
+    // (usually a blocked CDN) — tell the player instead of black-screening.
+    setTimeout(function () {
+      var l = document.getElementById('axo-loading');
+      if (l) { var s = l.querySelector('.slow'); if (s) s.style.display = 'block'; }
+    }, 15000);
+  </script>
+
+  <div id="axo-update">
+    <span>A new version of Axolotl Adventure is available.</span>
+    <button type="button" id="axo-reload">Reload</button>
+    <button type="button" class="axo-x" id="axo-dismiss" aria-label="Dismiss">&times;</button>
+  </div>
+
+  <!-- Three.js r128 (global build — no module loader needed) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+  /* =======================================================================
+   * Versioned loader + update check.
+   *
+   * BUMP GAME_VERSION ON EVERY UPLOAD. It is the ONLY thing standing between
+   * a returning player and a stale cached copy of js/*.js. Keep it identical
+   * to the "version" field in version.json.
+   *
+   * Deliberately self-contained: touches no game module, and a failure here
+   * cannot break gameplay (the update check swallows its own errors).
+   * ===================================================================== */
+  (function () {
+    'use strict';
+
+    var GAME_VERSION = 'v30';
+    window.GAME_VERSION = GAME_VERSION;
+
+    // ---- Module loading (order matters — see context.md) -----------------
+    var MODULES = [
+      'GameData', 'GameManager', 'RenderEngine', 'PlayerAndPack',
+      'UIManager', 'CombatAndEnemies', 'TouchControls', 'AudioManager', 'main'
+    ];
+
+    // Dynamically inserted scripts default to async. Forcing async = false
+    // puts them back in the "in-order" list, so they execute strictly in
+    // insertion order — the same guarantee the old plain <script> tags gave.
+    // main.js boots off readyState/DOMContentLoaded, so arriving late is safe.
+    // (Appended to body, after the three.js tag, so devtools shows the real
+    // load order. THREE is already defined here: the CDN tag above is
+    // parser-blocking, so it has finished executing before this line runs.)
+    MODULES.forEach(function (name) {
+      var s = document.createElement('script');
+      s.src = 'js/' + name + '.js?v=' + encodeURIComponent(GAME_VERSION);
+      s.async = false;
+      document.body.appendChild(s);
+    });
+
+    // ---- Stale-tab update check -----------------------------------------
+    // Catches players who left the tab open across a deploy. version.json is
+    // tiny and fetched with cache busting so we always see the real value.
+    var banner = document.getElementById('axo-update');
+    var dismissed = false;
+    var CHECK_MS = 5 * 60 * 1000;
+
+    document.getElementById('axo-reload').addEventListener('click', function () {
+      location.reload();
+    });
+    document.getElementById('axo-dismiss').addEventListener('click', function () {
+      dismissed = true;
+      banner.classList.remove('show');
+    });
+
+    function checkVersion() {
+      if (dismissed || !window.fetch) return;
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.version) return;
+          if (data.version !== GAME_VERSION && !dismissed) banner.classList.add('show');
+        })
+        .catch(function () { /* offline or file missing — never bother the player */ });
+    }
+
+    // Re-check when the tab is brought back to the foreground; that is when a
+    // long-idle player is most likely to be sitting on an outdated build.
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) checkVersion();
+    });
+    setInterval(checkVersion, CHECK_MS);
+    setTimeout(checkVersion, 20000); // let the game finish booting first
+
+    // ---- PWA service worker (v29) ---------------------------------------
+    // Registered with the current GAME_VERSION in the URL so every release
+    // rolls the worker + its cache (see sw.js header for the full contract).
+    // updateViaCache 'none' keeps the .htaccess 30-day js rule from ever
+    // pinning an old worker. Registration failure is harmless: the game
+    // simply runs uncached, exactly as it did pre-v29.
+    if ('serviceWorker' in navigator &&
+        (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker
+          .register('sw.js?v=' + encodeURIComponent(GAME_VERSION), { updateViaCache: 'none' })
+          .catch(function () { /* PWA unavailable — game unaffected */ });
+      });
+    }
+
+    if (window.console) console.log('Axolotl Adventure ' + GAME_VERSION);
+  })();
+  </script>
+</body>
+</html>
