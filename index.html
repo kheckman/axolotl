@@ -76,8 +76,9 @@
     <button type="button" class="axo-x" id="axo-dismiss" aria-label="Dismiss">&times;</button>
   </div>
 
-  <!-- Three.js r128 (global build — no module loader needed) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Three.js r128, self-hosted (identical to cdnjs r128) so web + desktop share
+       one file set and the desktop app plays offline. -->
+  <script src="vendor/three.min.js?v=r128"></script>
 
   <script>
   /* =======================================================================
@@ -93,13 +94,14 @@
   (function () {
     'use strict';
 
-    var GAME_VERSION = 'v31';
+    var GAME_VERSION = 'v32';
     window.GAME_VERSION = GAME_VERSION;
 
     // ---- Module loading (order matters — see context.md) -----------------
     var MODULES = [
       'GameData', 'GameManager', 'RenderEngine', 'PlayerAndPack',
-      'UIManager', 'CombatAndEnemies', 'TouchControls', 'AudioManager', 'main'
+      'UIManager', 'CombatAndEnemies', 'TouchControls', 'AudioManager', 'main',
+      'DesktopBridge' // inert on the web; desktop-only update UI
     ];
 
     // Dynamically inserted scripts default to async. Forcing async = false

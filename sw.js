@@ -33,12 +33,13 @@ var VERSION = (function () {
 })();
 
 var CACHE = 'axo-' + VERSION;
-var THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+var THREE_URL = 'vendor/three.min.js?v=r128'; // self-hosted since v32
 
 // Mirrors the MODULES array in index.html (see note in header).
 var MODULES = [
   'GameData', 'GameManager', 'RenderEngine', 'PlayerAndPack',
-  'UIManager', 'CombatAndEnemies', 'TouchControls', 'AudioManager', 'main'
+  'UIManager', 'CombatAndEnemies', 'TouchControls', 'AudioManager', 'main',
+  'DesktopBridge'
 ];
 
 var PRECACHE = [
@@ -87,12 +88,11 @@ self.addEventListener('fetch', function (e) {
   try { url = new URL(req.url); } catch (err) { return; }
 
   // Never intercepted: score API, version manifest (update banner relies on
-  // it hitting the network), media files, and any cross-origin URL except
-  // the pinned three.js build.
+  // it hitting the network), and any cross-origin URL.
   if (/\.supabase\.co$/.test(url.hostname)) return;     // leaderboard: never cache
   if (url.pathname.indexOf('/api/') !== -1) return;
   if (/version\.json$/.test(url.pathname)) return;
-  if (url.origin !== self.location.origin && req.url !== THREE_URL) return;
+  if (url.origin !== self.location.origin) return;     // no third-party caching
   if (/\.(mp3|ogg)$/.test(url.pathname)) { e.respondWith(mediaCacheFirst(req)); return; }
 
   if (req.mode === 'navigate') {
