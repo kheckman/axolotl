@@ -1,9 +1,10 @@
 /* =========================================================================
  * DesktopBridge — desktop-app-only UI (v32). Loaded last by index.html.
  *
- * On the web this file does NOTHING: it exits unless the Electron preload
- * exposed window.axoDesktop. All desktop-only UI lives here so it can never
- * leak onto the website.
+ * WEB: the only thing this file does is add a "Download for Windows" link to
+ * the start screen for Windows visitors (v33). Everything else exits unless
+ * the Electron preload exposed window.axoDesktop, so desktop-only UI can
+ * never leak onto the website — and the download link never shows in the app.
  *   - In-game update banner: UPDATE NOW / LATER (content update), or
  *     DOWNLOAD / LATER when the shell is too old (opens the installer page).
  *   - "CHECK FOR UPDATES" button injected into the ESC pause menu
@@ -13,7 +14,45 @@
 (function () {
   'use strict';
   var D = window.axoDesktop;
-  if (!D || D.isDesktop !== true) return;
+  var INSTALLER = 'https://github.com/kheckman/axolotl/releases/latest/download/AxolotlAdventure-Setup.exe';
+
+  // Run fn(el) once the element with this id exists (UIManager builds screens lazily).
+  function whenEl(id, fn) {
+    var e = document.getElementById(id);
+    if (e) { fn(e); return; }
+    if (!window.MutationObserver || !document.body) return;
+    var mo = new MutationObserver(function () {
+      var x = document.getElementById(id);
+      if (x) { mo.disconnect(); fn(x); }
+    });
+    mo.observe(document.body, { childList: true });
+  }
+
+  if (!D || D.isDesktop !== true) {
+    // ---- web: Windows-only download link on the start screen -------------
+    var uad = navigator.userAgentData;
+    var isWindows = (uad && uad.platform) ? uad.platform === 'Windows' : /Windows NT/.test(navigator.userAgent || '');
+    if (!isWindows) return;
+    var st = document.createElement('style');
+    st.textContent = '#dlWin{display:inline-block;margin-top:12px;padding:8px 18px;border-radius:18px;' +
+      'border:1.5px solid #3fd8ff88;background:#0b2a44cc;color:#bfefff;font:700 13px "Segoe UI",Arial,sans-serif;' +
+      'letter-spacing:1px;text-decoration:none}#dlWin:hover{background:#12406a;color:#fff}' +
+      '#dlWinNote{font:11px "Segoe UI",Arial,sans-serif;color:#8fb8cc;margin-top:4px}';
+    document.head.appendChild(st);
+    whenEl('startScreen', function (screen) {
+      if (document.getElementById('dlWin')) return;
+      var wrap = document.createElement('div'); wrap.style.textAlign = 'center';
+      var a = document.createElement('a');
+      a.id = 'dlWin'; a.href = INSTALLER; a.textContent = '\u2B07 Download for Windows';
+      a.rel = 'noopener';
+      var note = document.createElement('div'); note.id = 'dlWinNote';
+      note.textContent = 'Plays offline \u00B7 updates itself. If Windows warns you: More info \u2192 Run anyway.';
+      wrap.appendChild(a); wrap.appendChild(note);
+      var btn = document.getElementById('startBtn');
+      if (btn && btn.parentNode === screen) screen.insertBefore(wrap, btn.nextSibling); else screen.appendChild(wrap);
+    });
+    return;
+  }
 
   var css = document.createElement('style');
   css.textContent =
@@ -94,13 +133,5 @@
       });
     });
   }
-  var existing = document.getElementById('pauseMenu');
-  if (existing) addPauseButton(existing);
-  else if (window.MutationObserver) {
-    var mo = new MutationObserver(function () {
-      var m = document.getElementById('pauseMenu');
-      if (m) { addPauseButton(m); mo.disconnect(); }
-    });
-    mo.observe(document.body, { childList: true });
-  }
+  whenEl('pauseMenu', addPauseButton);
 })();
